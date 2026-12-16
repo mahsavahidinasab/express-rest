@@ -24,12 +24,7 @@ const recipesData = [{
 // Task 2 — Get one recipe GET /api/v1/recipes/:recipeId
 exports.getRecipeById = (req, res) => {
     const recipeId = Number(req.params.recipeId);
-    if(!Number.isInteger(recipeId) || recipeId <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: "recipe id is invalid"
-        })
-    }
+   
     const data = recipesData.find(item => item.id === recipeId);
     if(!data) {
         return res.status(404).json({
@@ -46,13 +41,7 @@ exports.getRecipeById = (req, res) => {
 // Task 3 — Add a recipe POST /api/v1/recipes
 exports.postNewRecipe = (req, res) => {
     const {title, description, servings} = req.body;
-    if(!title || !Number.isInteger(servings) || servings <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: "Valid title and servings are required"
-        });
-        
-    }
+    
     const newRecipe = {
             id: Math.max(0, ...recipesData.map(recipe => recipe.id)) + 1,
             title,
