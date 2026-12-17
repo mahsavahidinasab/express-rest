@@ -1,90 +1,89 @@
-const recipesData = [{
-      "id": 1,
-      "title": "Chicken",
-      "description": "Easy dinner",
-      "servings": 1
-    }, {
-      "id": 2,
-      "title": "chicken and garlic",
-      "description": "Easy dinner",
-      "servings": 2
-    }, {
-      "id": 3,
-      "title": "recipe 3",
-      "description": "Easy dinner",
-      "servings": 3
-    }, {
-      "id": 4,
-      "title": "recipe 4",
-      "description": "Easy dinner",
-      "servings": 4
-    }]
-
+const Recipe = require('../models/Recipe')
 
 // Task 2 — Get one recipe GET /api/v1/recipes/:recipeId
-exports.getRecipeById = (req, res) => {
-    const recipeId = Number(req.params.recipeId);
-   
-    const data = recipesData.find(item => item.id === recipeId);
-    if(!data) {
-        return res.status(404).json({
-            success: false,
-            message: "no recipe found"
+exports.getRecipeById = async (req, res, next) => {
+    try {
+        const recipe = await Recipe.findById(req.params.recipeId);
+
+        if (!recipe) {
+            return res.status(404).json({
+                success: false,
+                message: "Recipe not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: recipe
         });
+    } catch (error) {
+        next(error);
     }
-    res.status(200).json({
-        success: true,
-        data: data
-    });
 }
 
 // Task 3 — Add a recipe POST /api/v1/recipes
-exports.postNewRecipe = (req, res) => {
-    const {title, description, servings} = req.body;
-    
-    const newRecipe = {
-            id: Math.max(0, ...recipesData.map(recipe => recipe.id)) + 1,
+exports.postNewRecipe = async (req, res, next) => {
+    try {
+        const {title, description, servings, ingredients} = req.body;
+
+        const newRecipe = await Recipe.create({
             title,
             description,
-            servings
-    }
-    recipesData.push(newRecipe)
+            servings,
+            ingredients
+        });
 
-    res.status(201).json({
-        success: true,
-        data: newRecipe
-    })
+        res.status(201).json({
+            success: true,
+            data: newRecipe
+        })
+    } catch (error) {
+        next(error);
+    }
 }
 
 // Task 4 & 1 combined — Filter recipes
-exports.getAllRecipes = (req, res) => {
-    const {search} = req.query;
-    let results = recipesData;
-    
-    if (search) {
-        const term = search.trim().toLowerCase();
-        results = recipesData.filter(recipe => 
-            recipe.title.toLowerCase().includes(term)
-    );
+exports.getAllRecipes = async (req, res, next) => {
+    try {
+        const { search } = req.query;
+
+        let filter = {};
+
+        if (search) {
+            filter.title = {
+                $regex: search,
+                $options: "i"
+            };
+        }
+        const recipes = await Recipe.find(filter);
+
+        res.status(200).json({
+            success: true,
+            count: recipes.length,
+            data: recipes
+        });
+    } catch (error) {
+        next(error);
     }
-    res.status(200).json({
-        success: true,
-        data: results
-    });
 };
 
 // Task 5 — Delete a recipe
-exports.deleteRecipeById = (req, res) => {
-    const recipeId = Number(req.params.recipeId);
-    let index = recipesData.findIndex(item => item.id === recipeId)
-    if (index === -1) {
-        return res.status(404).json({
-            success: false,
-            message: "no recipe found"
-        });
-    }
-    const [deleted] = recipesData.splice(index, 1);
+exports.deleteRecipeById = async (req, res, next) => {
+    try {
+        const recipe = await Recipe.findByIdAndDelete(req.params.recipeId);
+        
+        if (!recipe) {
+            return res.status(404).json({
+                success: false,
+                message: "no recipe found"
+            });
+        }
+        
+        res.status(204).send();
 
-    res.status(204).send();
+    } catch (error) {
+        next(error);
+    }
+    
 };
 
