@@ -1,6 +1,6 @@
 const Recipe = require('../models/Recipe')
 
-// Task 2 — Get one recipe GET /api/v1/recipes/:recipeId
+// Get one recipe GET /api/v1/recipes/:recipeId
 exports.getRecipeById = async (req, res, next) => {
     try {
         const recipe = await Recipe.findById(req.params.recipeId);
@@ -21,7 +21,7 @@ exports.getRecipeById = async (req, res, next) => {
     }
 }
 
-// Task 3 — Add a recipe POST /api/v1/recipes
+// Add a recipe POST /api/v1/recipes
 exports.postNewRecipe = async (req, res, next) => {
     try {
         const {title, description, servings, ingredients} = req.body;
@@ -42,7 +42,7 @@ exports.postNewRecipe = async (req, res, next) => {
     }
 }
 
-// Task 4 & 1 combined — Filter recipes
+// combined — Filter recipes
 exports.getAllRecipes = async (req, res, next) => {
     try {
         const { search } = req.query;
@@ -67,7 +67,7 @@ exports.getAllRecipes = async (req, res, next) => {
     }
 };
 
-// Task 5 — Delete a recipe
+// Delete a recipe
 exports.deleteRecipeById = async (req, res, next) => {
     try {
         const recipe = await Recipe.findByIdAndDelete(req.params.recipeId);
@@ -86,4 +86,43 @@ exports.deleteRecipeById = async (req, res, next) => {
     }
     
 };
+
+// Update Recipe
+exports.updateRecipe = async(req, res, next) => {
+    try {
+        // Clean up string before saving
+        const updates = {...req.body};
+
+        if(updates.title !== undefined) {
+            updates.title = updates.title.trim();
+        }
+
+        if(updates.ingredients !== undefined) {
+            updates.ingredients = updates.ingredients.map(item => item.trim());
+        }
+
+        const updatedRecipe = await Recipe.findByIdAndUpdate(
+            req.params.recipeId,
+            updates,
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!updatedRecipe) {
+            return res.status(404).json({
+                success: false,
+                message: "Recipe not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: updatedRecipe
+        })
+    } catch (error) {
+        next(error);
+    }
+}
 
