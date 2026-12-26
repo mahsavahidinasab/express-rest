@@ -45,23 +45,59 @@ exports.postNewRecipe = async (req, res, next) => {
 // combined — Filter recipes
 exports.getAllRecipes = async (req, res, next) => {
     try {
-        const { search } = req.query;
+        // 1. Get query parameters
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(
+            Math.max(parseInt(req.query.limit, 10) || 10, 1), 50
+        );
 
-        let filter = {};
+        const search = req.query.search?.trim();
+        const sort = req.query.sort || "newest";
 
+        // Filtering
+        const filter = {};
+        
         if (search) {
             filter.title = {
                 $regex: search,
                 $options: "i"
             };
         }
-        const recipes = await Recipe.find(filter);
 
+        // Sorting
+        let sortOptions = { createdAt: -1, _id: -1 };
+
+        if(sort === "oldest") {
+            sortOptions = {createdAt: 1, _id: 1}
+        } else if (sort === "title") {
+            sortOptions = {title: 1, _id: 1}
+        }
+
+        // Pagination
+        const skip = (page - 1) * limit;
+
+        // Get recipes and total count 
+        const [recipes, totalRecipes] = await Promise.all([
+            Recipe.find(filter)
+            .sort(sortOptions)
+            .skip(skip)
+            .limit(limit),
+        Recipe.countDocuments(filter)
+        ]);
+
+        // Send Response
         res.status(200).json({
             success: true,
             count: recipes.length,
+            pagination : {
+                currentPage: page,
+                totlaPages: Math.ceil(totalRecipes / limit),
+                totalRecipes,
+                limit
+            },
             data: recipes
         });
+
     } catch (error) {
         next(error);
     }

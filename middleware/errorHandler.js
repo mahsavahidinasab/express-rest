@@ -1,10 +1,38 @@
 const errorHandler = (err, req, res, next) => {
-    console.log(err.stack);
+    let statusCode = 500;
+    let message = "Internal Server Error";
 
-    res.status(err.statusCode || 500).json({
+    // Mongoose Validation Error
+    if(err.name === "ValidationError") {
+        statusCode = 400;
+        message = err.message;
+    }
+
+    // Invalid MongoDB Data Type
+    else if(err.name === "CastError") {
+        statusCode = 400;
+        message = "Invalid Data Format";
+    }
+
+    // Duplicate Value Error
+    else if(err.code === 11000) {
+        statusCode = 409;
+        message = "This Value Already Exists";
+    }
+
+    // Custom error status
+    else if (err.statusCode) {
+        statusCode = err.statusCode;
+        message = err.message;
+    }
+    console.log(err);
+
+    res.status(statusCode).json({
         success: false,
-        message: err.message || "Internal Server Error"
+        message
     });
+
+
 };
 
 module.exports = errorHandler;
